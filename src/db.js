@@ -1,7 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY
+// Usa solo la raíz (https://xxx.supabase.co) aunque peguen una ruta o un '/' de más
+const rawUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/^["']|["']$/g, '')
+let url = ''
+try { url = rawUrl ? new URL(rawUrl).origin : '' } catch { url = '' }
+const key = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
 
 export const usingSupabase = Boolean(url && key)
 const supabase = usingSupabase ? createClient(url, key) : null

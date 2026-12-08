@@ -16,3 +16,7 @@ create policy "lectura publica" on wishes for select using (true);
 create policy "insertar publico" on wishes for insert with check (true);
 create policy "actualizar publico" on wishes for update using (true);
 create policy "borrar publico" on wishes for delete using (true);
+
+-- Permisos de tabla (necesarios en proyectos nuevos de Supabase)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.wishes to anon, authenticated;

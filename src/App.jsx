@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { addWish, listWishes, removeWish, reserveWish, usingSupabase } from './db.js'
 
 const NAME_KEY = 'amigo-secreto-name'
 const norm = (s) => s.trim().toLowerCase()
+
+// Participantes del grupo: editar esta lista para agregar o quitar personas
+const PARTICIPANTS = ['Lorena', 'Sebastian', 'Adrian', 'Joaquin', 'Orellana', 'Jesus']
 
 export default function App() {
   const [me, setMe] = useState(() => localStorage.getItem(NAME_KEY) || '')
@@ -24,11 +27,7 @@ export default function App() {
     return () => clearInterval(t)
   }, [])
 
-  const people = useMemo(() => {
-    const map = new Map()
-    wishes.forEach((w) => map.set(norm(w.owner), w.owner))
-    return [...map.values()]
-  }, [wishes])
+  const people = PARTICIPANTS
 
   const login = (name) => {
     localStorage.setItem(NAME_KEY, name)
@@ -86,11 +85,11 @@ export default function App() {
 
       <section>
         <h2>Listas de mis amigos</h2>
-        {others.length === 0 && <p className="empty">Todavía nadie más ha agregado deseos. ¡Comparte el link!</p>}
-        {others.map((p) => (
+                {others.map((p) => (
           <div className="card" key={p}>
             <h3>{p}</h3>
             <ul>
+              {!wishes.some((w) => norm(w.owner) === norm(p)) && <li className="empty">Aún no agregó nada.</li>}
               {wishes.filter((w) => norm(w.owner) === norm(p)).map((w) => {
                 const reservedByMe = w.reserved_by && norm(w.reserved_by) === norm(me)
                 return (
@@ -147,15 +146,15 @@ function WishForm({ onAdd }) {
 }
 
 function Login({ onLogin }) {
-  const [name, setName] = useState('')
   return (
     <main className="login">
       <h1>🎁 Amigo Secreto</h1>
-      <p>Escribe tu nombre para ver y armar tu lista de deseos.</p>
-      <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) onLogin(name.trim()) }}>
-        <input autoFocus placeholder="Tu nombre" value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="submit">Entrar</button>
-      </form>
+      <p>¿Quién eres? Haz clic en tu nombre para ver y armar tu lista de deseos.</p>
+      <div className="names">
+        {PARTICIPANTS.map((n) => (
+          <button key={n} onClick={() => onLogin(n)}>{n}</button>
+        ))}
+      </div>
     </main>
   )
 }

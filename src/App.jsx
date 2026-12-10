@@ -6,6 +6,8 @@ const norm = (s) => s.trim().toLowerCase()
 
 // Participantes del grupo: editar esta lista para agregar o quitar personas
 const PARTICIPANTS = ['Lorena', 'Sebastian', 'Adrian', 'Joaquin', 'Orellana', 'Jesus']
+// Personas que NO participan este año (se marcan solas como ausentes)
+const DEFAULT_ABSENT = ['Jesus']
 
 export default function App() {
   const [me, setMe] = useState(() => localStorage.getItem(NAME_KEY) || '')
@@ -120,7 +122,13 @@ function SecretFriend({ me }) {
   const load = async () => {
     try {
       setMine(await getMyPick(me))
-      setStatus(await getPickStatus())
+      let st = await getPickStatus()
+      const missing = DEFAULT_ABSENT.filter((n) => !st.absent.includes(n))
+      if (missing.length) {
+        for (const n of missing) await setAbsent(n, true)
+        st = await getPickStatus()
+      }
+      setStatus(st)
       setMsg('')
     } catch (e) {
       setMsg('Amigo secreto: ' + e.message + ' (¿ejecutaste supabase/picks.sql?)')
@@ -136,11 +144,14 @@ function SecretFriend({ me }) {
     try { await fn(); await load() } catch (e) { setMsg(e.message) }
   }
 
-  const absent = status.absent
+  const absent = [...new Set([...DEFAULT_ABSENT, ...status.absent])]
   const active = PARTICIPANTS.filter((p) => !absent.includes(p))
   const pending = active.filter((p) => !status.registered.includes(p))
   const unchosen = active.filter((p) => !status.chosen.includes(p))
   const myPickAbsent = mine && absent.includes(mine)
+  const needsPick = !mine || myPickAbsent
+  const othersPending = pending.filter((p) => p !== me)
+  const free = unchosen.filter((p) => p !== me)
   const options = PARTICIPANTS.filter((p) => p !== me && !absent.includes(p))
 
   return (
@@ -151,17 +162,27 @@ function SecretFriend({ me }) {
       {mine && !myPickAbsent && (
         <p>Tu amigo secreto es: <b>{mine}</b> <span className="hint">(solo tú lo ves)</span></p>
       )}
-      {!mine && pending.length === 1 && pending[0] === me && unchosen.filter((p) => p !== me).length === 1 && (
-        <p className="warn">
-          🔎 Todos los demás ya registraron. Por descarte, a quien nadie eligió es{' '}
-          <b>{unchosen.find((p) => p !== me)}</b>: seguramente es tu amigo secreto. Guárdalo abajo para confirmarlo.
-        </p>
-      )}
-      {myPickAbsent && (
-        <p className="warn">
-          ⚠️ <b>{mine}</b> ya no participa. Elige otro amigo secreto
-          {unchosen.length > 0 && <>: nadie eligió todavía a <b>{unchosen.filter((p) => p !== me).join(', ') || '—'}</b></>}.
-        </p>
+      {needsPick && (
+        <div className="result">
+          {myPickAbsent && <p>⚠️ <b>{mine}</b> ya no participa, así que necesitas otro amigo secreto.</p>}
+          {othersPending.length > 0 && (
+            <p>⏳ Aún no se puede calcular a quién te toca. Faltan por registrar: <b>{othersPending.join(', ')}</b>.
+              Cuando todos lo hagan, tu amigo secreto aparecerá aquí automáticamente.</p>
+          )}
+          {othersPending.length === 0 && free.length === 1 && (
+            <>
+              <p>🎉 Todos ya registraron. Tu amigo secreto es:</p>
+              <p className="big">{free[0]}</p>
+              <p className="hint">Es la única persona que nadie más eligió. Guárdalo abajo para confirmarlo.</p>
+            </>
+          )}
+          {othersPending.length === 0 && free.length === 0 && (
+            <p>Todos registraron, pero no queda nadie libre. Revisa con el grupo si alguien se equivocó al elegir.</p>
+          )}
+          {othersPending.length === 0 && free.length > 1 && (
+            <p>Todos registraron, pero hay varias personas sin elegir: <b>{free.join(', ')}</b>. Alguien debió equivocarse.</p>
+          )}
+        </div>
       )}
 
       <form onSubmit={(e) => { e.preventDefault(); if (choice) run(() => setPick(me, choice))().then(() => setChoice('')) }}>

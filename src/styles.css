@@ -26,3 +26,5 @@ summary { cursor:pointer; font-weight:600; margin:8px 0; }
 .names.small { justify-content:flex-start; margin-top:4px; }
 .names.small label { display:flex; align-items:center; gap:6px; }
 .names.small input { flex:none; }
+.result { background:var(--card); border:2px solid var(--accent); border-radius:12px; padding:8px 16px; margin:12px 0; text-align:center; }
+.result .big { font-size:2em; font-weight:700; color:var(--accent); margin:4px 0; }

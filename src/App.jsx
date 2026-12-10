@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addWish, listWishes, removeWish, reserveWish, usingSupabase } from './db.js'
+import { addWish, getMyPick, getPickStatus, listWishes, removeWish, reserveWish, setAbsent, setPick, usingSupabase } from './db.js'
 
 const NAME_KEY = 'amigo-secreto-name'
 const norm = (s) => s.trim().toLowerCase()
@@ -68,6 +68,8 @@ export default function App() {
       )}
       {error && <p className="warn">{error}</p>}
 
+      <SecretFriend me={me} />
+
       <section>
         <h2>Mi lista de deseos</h2>
         <WishForm onAdd={act((w) => addWish({ owner: me, ...w }))} />
@@ -106,6 +108,85 @@ export default function App() {
         ))}
       </section>
     </main>
+  )
+}
+
+function SecretFriend({ me }) {
+  const [mine, setMine] = useState(null)
+  const [status, setStatus] = useState({ absent: [], registered: [], chosen: [] })
+  const [choice, setChoice] = useState('')
+  const [msg, setMsg] = useState('')
+
+  const load = async () => {
+    try {
+      setMine(await getMyPick(me))
+      setStatus(await getPickStatus())
+      setMsg('')
+    } catch (e) {
+      setMsg('Amigo secreto: ' + e.message + ' (¿ejecutaste supabase/picks.sql?)')
+    }
+  }
+  useEffect(() => {
+    load()
+    const t = setInterval(load, 15000)
+    return () => clearInterval(t)
+  }, [me])
+
+  const run = (fn) => async () => {
+    try { await fn(); await load() } catch (e) { setMsg(e.message) }
+  }
+
+  const absent = status.absent
+  const active = PARTICIPANTS.filter((p) => !absent.includes(p))
+  const pending = active.filter((p) => !status.registered.includes(p))
+  const unchosen = active.filter((p) => !status.chosen.includes(p))
+  const myPickAbsent = mine && absent.includes(mine)
+  const options = PARTICIPANTS.filter((p) => p !== me && !absent.includes(p))
+
+  return (
+    <section>
+      <h2>🤫 Mi amigo secreto</h2>
+      {msg && <p className="warn">{msg}</p>}
+
+      {mine && !myPickAbsent && (
+        <p>Tu amigo secreto es: <b>{mine}</b> <span className="hint">(solo tú lo ves)</span></p>
+      )}
+      {myPickAbsent && (
+        <p className="warn">
+          ⚠️ <b>{mine}</b> ya no participa. Elige otro amigo secreto
+          {unchosen.length > 0 && <>: nadie eligió todavía a <b>{unchosen.filter((p) => p !== me).join(', ') || '—'}</b></>}.
+        </p>
+      )}
+
+      <form onSubmit={(e) => { e.preventDefault(); if (choice) run(() => setPick(me, choice))().then(() => setChoice('')) }}>
+        <select value={choice} onChange={(e) => setChoice(e.target.value)}>
+          <option value="">{mine ? 'Cambiar mi amigo secreto…' : '¿A quién le regalas?'}</option>
+          {options.map((p) => <option key={p} value={p}>{p}</option>)}
+        </select>
+        <button type="submit" disabled={!choice}>Guardar</button>
+      </form>
+      <p className="hint">En la página nadie ve a quién le regalas, solo tú.</p>
+
+      <details>
+        <summary>Estado del sorteo</summary>
+        <p>Faltan por registrar: <b>{pending.length ? pending.join(', ') : 'nadie 🎉'}</b></p>
+        <p>
+          Nadie ha elegido todavía a: <b>{unchosen.length ? unchosen.join(', ') : 'nadie, todos tienen quien les regale ✅'}</b>
+        </p>
+        <p className="hint">
+          Cuando todos hayan registrado, si alguien aparece aquí es porque su regalador ya no participa:
+          quien tenía al amigo ausente debe elegirlo a él.
+        </p>
+        <p>¿Alguien ya no participa?</p>
+        <div className="names small">
+          {PARTICIPANTS.filter((p) => p !== me).map((p) => (
+            <label key={p}>
+              <input type="checkbox" checked={absent.includes(p)} onChange={(e) => run(() => setAbsent(p, e.target.checked))()} /> {p}
+            </label>
+          ))}
+        </div>
+      </details>
+    </section>
   )
 }
 

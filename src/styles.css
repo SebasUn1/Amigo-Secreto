@@ -20,3 +20,9 @@ li.reserved { opacity:.65; }
 .login { text-align:center; margin-top:15vh; } .login form { justify-content:center; }
 .names { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:24px; }
 .names button { font-size:1.2em; padding:14px 26px; }
+select { flex:1 1 180px; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+summary { cursor:pointer; font-weight:600; margin:8px 0; }
+.names.small { justify-content:flex-start; margin-top:4px; }
+.names.small label { display:flex; align-items:center; gap:6px; }
+.names.small input { flex:none; }

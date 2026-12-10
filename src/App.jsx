@@ -151,6 +151,12 @@ function SecretFriend({ me }) {
       {mine && !myPickAbsent && (
         <p>Tu amigo secreto es: <b>{mine}</b> <span className="hint">(solo tú lo ves)</span></p>
       )}
+      {!mine && pending.length === 1 && pending[0] === me && unchosen.filter((p) => p !== me).length === 1 && (
+        <p className="warn">
+          🔎 Todos los demás ya registraron. Por descarte, a quien nadie eligió es{' '}
+          <b>{unchosen.find((p) => p !== me)}</b>: seguramente es tu amigo secreto. Guárdalo abajo para confirmarlo.
+        </p>
+      )}
       {myPickAbsent && (
         <p className="warn">
           ⚠️ <b>{mine}</b> ya no participa. Elige otro amigo secreto
